@@ -9,6 +9,4 @@ python-dotenv
 tavily-python
 requests
 streamlit
-psycopg[binary] 
-psycopg_pool 
 psycopg[binary,pool]

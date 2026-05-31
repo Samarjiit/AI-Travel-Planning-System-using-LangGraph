@@ -2,9 +2,7 @@ import os
 from typing import TypedDict,Annotated
 import operator
 
-import psycopg
 from langgraph.graph import StateGraph,START,END
-from langgraph.checkpoint.postgres import PostgresSaver
 from langchain_core.messages import (
     AnyMessage,HumanMessage,AIMessage,SystemMessage,
 )
@@ -91,11 +89,19 @@ graph.add_edge("hotel_agent","itinerary_agent")
 graph.add_edge("itinerary_agent","final_agent")
 graph.add_edge("final_agent",END)
 
-_conn=psycopg.connect(DATABASE_URL,autocommit=True)
-checkpointer=PostgresSaver(_conn)
-checkpointer.setup()
+try:
+    if not DATABASE_URL:
+        raise ValueError("DATABASE_URL not set")
+    import psycopg
+    from langgraph.checkpoint.postgres import PostgresSaver
+    _conn = psycopg.connect(DATABASE_URL, autocommit=True)
+    checkpointer = PostgresSaver(_conn)
+    checkpointer.setup()
+except Exception:
+    from langgraph.checkpoint.memory import MemorySaver
+    checkpointer = MemorySaver()
 
-app=graph.compile(checkpointer=checkpointer)  
+app=graph.compile(checkpointer=checkpointer)
 
 if __name__ == "__main__":
     config={
